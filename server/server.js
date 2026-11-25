@@ -13,7 +13,9 @@ mongoose.connect(process.env.MONGO_URL)
 
 app.get('/',(req, res)=>res.send('API running'))
 
-app.use('/api/customers', require('./routes/customers'))
+const auth = require('./middleware/auth')
+
+app.use('/api/customers', auth, require('./routes/customers'))
 app.use('/api/auth', require('./routes/auth'))
 
 const PORT = process.env.PORT || 5000
