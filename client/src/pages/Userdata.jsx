@@ -1,34 +1,97 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
+
+const API = "http://localhost:5000/api/customers";
 
 export default function Userdata() {
   const [customers, setCustomers] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-  // add and update
-  const save = (form) => {
-    if (editing) {
-      setCustomers(
-        customers.map((c) => (c._id === editing._id ? { ...c, ...form } : c))
-      );
-      setEditing(null);
-    } else {
-      setCustomers([{ ...form, _id: String(Date.now()) }, ...customers]);
+  const request = async (url, options = {}) => {
+    const token = localStorage.getItem("token");
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/login");
+      throw new Error("Session expired. Please log in again.");
+    }
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Request failed");
+    return data;
+  };
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setCustomers(await request(API));
+      } catch (err) {
+        setServerError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const save = async (form) => {
+    setServerError("");
+    const body = JSON.stringify({
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      company: form.company,
+      status: form.status,
+    });
+
+    try {
+      if (editing) {
+        const updated = await request(`${API}/${editing._id}`, {
+          method: "PUT",
+          body,
+        });
+        setCustomers(customers.map((c) => (c._id === updated._id ? updated : c)));
+        setEditing(null);
+      } else {
+        const created = await request(API, { method: "POST", body });
+        setCustomers([created, ...customers]);
+      }
+    } catch (err) {
+      setServerError(err.message);
     }
   };
 
-  // delete
-  const remove = (id) => {
+  const remove = async (id) => {
     if (!window.confirm("Delete this customer?")) return;
-    setCustomers(customers.filter((c) => c._id !== id));
-    if (editing?._id === id) setEditing(null);
+    setServerError("");
+    try {
+      await request(`${API}/${id}`, { method: "DELETE" });
+      setCustomers(customers.filter((c) => c._id !== id));
+      if (editing?._id === id) setEditing(null);
+    } catch (err) {
+      setServerError(err.message);
+    }
   };
 
-  const statusColor = {
+    const statusColor = {
     Lead: "bg-yellow-100 text-yellow-800",
     Active: "bg-green-100 text-green-800",
     Inactive: "bg-gray-200 text-gray-700",
-  };
+  }
+
+  const normalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4">
@@ -38,6 +101,7 @@ export default function Userdata() {
         onSubmit={save}
         editing={editing}
         onCancel={() => setEditing(null)}
+        serverError={serverError}
       />
 
       <div className="bg-white rounded shadow overflow-x-auto">
@@ -51,7 +115,15 @@ export default function Userdata() {
           </thead>
 
           <tbody>
-            {customers.length === 0 && (
+            {loading && (
+              <tr>
+                <td colSpan="6" className="p-4 text-center text-gray-500">
+                  Loading...
+                </td>
+              </tr>
+            )}
+
+            {!loading && customers.length === 0 && (
               <tr>
                 <td colSpan="6" className="p-4 text-center text-gray-500">
                   No customers yet
@@ -66,13 +138,13 @@ export default function Userdata() {
                 <td className="p-3">{c.phone}</td>
                 <td className="p-3">{c.company}</td>
                 <td className="p-3">
-                  <span className={`px-2 py-1 rounded text-xs ${statusColor[c.status]}`}>
-                    {c.status}
+                  <span className={`px-2 py-1 rounded text-xs ${statusColor[normalize(c.status)] || ""}`}>
+                    {normalize(c.status)}
                   </span>
                 </td>
                 <td className="p-3">
                   <div className="flex gap-3">
-                    <button onClick={() => setEditing(c)} className="text-indigo-600">Edit</button>
+                    <button onClick={() => setEditing({ ...c, status: normalize(c.status) })} className="text-indigo-600">Edit</button>
                     <button onClick={() => remove(c._id)} className="text-red-600">Delete</button>
                   </div>
                 </td>
@@ -82,5 +154,17 @@ export default function Userdata() {
         </table>
       </div>
     </div>
-  );
+  )
+
+
+
+
+
+
+
+
+
+
+
+
 }
