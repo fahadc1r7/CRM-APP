@@ -4,6 +4,7 @@ const customerSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: String,
     phone: String,
+    company:String,
     status: { type: String, default: 'lead' }
 }, { timestamps: true })
 

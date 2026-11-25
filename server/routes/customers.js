@@ -32,13 +32,13 @@ router.put('/:id', async (req, res)=>{
     }
 })
 
-router.delete('/:id', async (req, res)=>{
-    try{
-        const customer = await Customer.findOneAndDelete(req.params.id)
-        if (!customer) return res.status(404).json({message:'Customer not found'})
-        res.json({message:'Customer deleted'})
-    }catch (err){
-        res.status(500).json({message:err.message})
+router.delete('/:id', async (req, res) => {
+    try {
+        const customer = await Customer.findByIdAndDelete(req.params.id)
+        if (!customer) return res.status(404).json({ message: 'Customer not found' })
+        res.json({ message: 'Customer deleted' })
+    } catch (err) {
+        res.status(500).json({ message: err.message })
     }
 })
 
