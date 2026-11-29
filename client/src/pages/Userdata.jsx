@@ -2,13 +2,15 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import CustomerForm from "../components/CustomerForm";
 
-const API = "http://localhost:5000/api/customers";
+const API = `${import.meta.env.VITE_API_URL}/customers`;
 
 export default function Userdata() {
   const [customers, setCustomers] = useState([]);
   const [editing, setEditing] = useState(null);
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const navigate = useNavigate();
 
   const request = async (url, options = {}) => {
@@ -95,6 +97,17 @@ export default function Userdata() {
 
   const normalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
+  const visible = customers.filter((c) => {
+  const q = search.toLowerCase();
+  const matchesText =
+    c.name?.toLowerCase().includes(q) ||
+    c.email?.toLowerCase().includes(q) ||
+    c.company?.toLowerCase().includes(q);
+  const matchesStatus =
+    statusFilter === "All" || normalize(c.status) === statusFilter;
+  return matchesText && matchesStatus;
+});
+
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4">
       <h1 className="text-2xl font-bold">Customers</h1>
@@ -105,6 +118,24 @@ export default function Userdata() {
         onCancel={() => setEditing(null)}
         serverError={serverError}
       />
+
+      <div className="flex gap-3">
+        <input placeholder="Search name, email or company" 
+        value={search}
+        onChange={(e)=> setSearch(e.target.value)}
+        className="flex-1 border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
+
+        <select value={statusFilter}
+        onChange={(e)=> setStatusFilter(e.target.value)}
+        className="border-rounded px-3 py-2">
+
+          <option>All</option>
+          <option>Lead</option>
+          <option>Active</option>
+          <option>Inactive</option>
+
+        </select>
+      </div>
 
       <div className="bg-white rounded shadow overflow-x-auto">
         <table className="w-full text-sm text-left">
