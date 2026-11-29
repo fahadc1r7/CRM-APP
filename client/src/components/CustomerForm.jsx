@@ -30,10 +30,11 @@ export default function CustomerForm({
     return Object.keys(err).length === 0;
   };
 
-  const handleSubmit = (e) => {
+   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    onSubmit(form);
+    const ok = await onSubmit(form);
+    if (ok && !editing) setForm(empty);
   };
 
   const input =

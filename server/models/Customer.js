@@ -5,6 +5,7 @@ const customerSchema = new mongoose.Schema({
     email: String,
     phone: String,
     company:String,
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     status: { type: String, default: 'lead' }
 }, { timestamps: true })
 

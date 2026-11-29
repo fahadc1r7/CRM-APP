@@ -68,8 +68,10 @@ export default function Userdata() {
         const created = await request(API, { method: "POST", body });
         setCustomers([created, ...customers]);
       }
+      return true;
     } catch (err) {
       setServerError(err.message);
+      return false;
     }
   };
 
